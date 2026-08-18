@@ -22,17 +22,20 @@
 # Start with 10-15 companies you would actually join. A list of 200 is mostly
 # noise and makes the prefilter counts impossible to reason about.
 
-companies:
-  - {ats: greenhouse, slug: stripe,      name: Stripe}
-  - {ats: greenhouse, slug: databricks,  name: Databricks}
-  - {ats: greenhouse, slug: cloudflare,  name: Cloudflare}
-  - {ats: greenhouse, slug: figma,       name: Figma}
-  - {ats: greenhouse, slug: dropbox,     name: Dropbox}
-  - {ats: greenhouse, slug: coinbase,    name: Coinbase}
-  - {ats: greenhouse, slug: reddit,      name: Reddit}
-  - {ats: lever,      slug: voleon,      name: Voleon}
 
-  - {ats: ashby,      slug: openai,      name: OpenAI}
-  - {ats: ashby,      slug: ramp,        name: Ramp}
-  - {ats: ashby,      slug: linear,      name: Linear}
-  - {ats: ashby,      slug: vanta,       name: Vanta}
+companies:
+  - {ats: ashby,      slug: sarvam,        name: Sarvam}
+  - {ats: greenhouse, slug: nirmata,       name: Nirmata}
+  - {ats: greenhouse, slug: postman,       name: Postman}
+  - {ats: lever,      slug: meesho,        name: Meesho}
+  - {ats: ashby,      slug: gen-digital,   name: Gen Digital}
+  - {ats: lever,      slug: sprinto,       name: Sprinto}
+  - {ats: greenhouse, slug: innovaccer,    name: Innovaccer}
+  - {ats: lever,      slug: cred,          name: CRED}
+  - {ats: lever,      slug: mindtickle,    name: Mindtickle}
+  - {ats: ashby,      slug: emergence,     name: Emergence Software}
+  - {ats: ashby,      slug: serval,        name: Serval}
+  - {ats: ashby,      slug: maxima,        name: Maxima}
+  - {ats: ashby,      slug: tessera-labs,  name: Tessera Labs}
+  - {ats: ashby,      slug: notion,        name: Notion}
+  - {ats: ashby,      slug: rilla,         name: Rilla}

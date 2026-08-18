@@ -1,0 +1,81 @@
+SAYAN BHUIYA
+Kolkata , India 700039 | sayanbhuiya555@gmail.com|+918697403465 | LinkedIn | github.com/xarlos12
+
+PROFESSIONAL SUMMARY(Jadavpur University)
+Final-year B.E. student at Jadavpur University (2027) actively pursuing SWE/Backend internships. Skilled in Java, Node.js,
+React, and MongoDB, with project experience spanning systems programming and full-stack web development. Consistent
+competitive programmer with 200+ LeetCode problems solved. Eager to apply structured problem-solving and engineering
+fundamentals in a software engineering role.
+
+SKILLS
+
+Languages: Java, Python, JavaScript, HTML, CSS
+DSA: Arrays, LinkedLists, Recursion, Stacks, Trees, Binary Search, Graphs, Dynamic Programming
+Tech Stacks: Node.js, Express.js, React, MVC Architecture, MongoDB, DBMS
+AI/ML: RAG, LLM APIs, Prompt Engineering, Vector Databases
+Tools: Git, GitHub, Streamlit
+
+WORK HISTORY
+ABD — Production Analyst
+
+01/2026 - 02/2026
+
+Kalyani, India
+• Streamlined processes and implemented improvements to enhance production efficiency.
+• Reduced downtime by quickly identifying root causes of equipment failures and implementing corrective actions.
+• Evaluated and integrated emerging technologies into production processes to leverage technological advancements.
+• Contributed to continuous improvement initiatives that enhanced operational efficiency across the organization.
+
+Coding Club Mentor — Jadavpur University
+
+04/2024 - Current
+
+Kolkata, IN
+• Mentored junior students in data structures and algorithms, enhancing their problem-solving skills; organized coding events
+and coordinated cross-team project delivery to meet tight deadlines.
+• Offered constructive feedback on mentee progress, enabling them to refine their skills and enhance their potential.
+• Enhanced mentee performance by providing personalized guidance and support.
+
+PROJECTS
+Destiny — Full-Stack Travel Buddy Web Application
+(https://destiny-6jyi.onrender.com)
+
+Dec 2025
+
+• Built a full-stack Airbnb-inspired platform with property listings, image uploads, location-based search, user authentication,
+and homestay management.
+• Designed and implemented RESTful backend APIs using Node.js, Express.js, and MVC architecture, with MongoDB for
+persistent data management.
+• Developed a booking system with date-conflict validation, optimized database queries, session/JWT-based authentication,
+and cloud deployment with CI/CD fundamentals.
+
+Chatbot-for-Destiny (https://github.com/xarlos12/Chatbot-for-Destiny)
+
+August 2026
+
+• Built a RAG-based AI chatbot that understands users' travel preferences and recommends suitable homestays from
+Destiny's property data.
+• Implemented contextual retrieval using Pinecone and LLM APIs to generate personalized, preference-aware
+recommendations rather than relying on static responses.
+
+DPI Engine (https://github.com/xarlos12/DPI-Engine-Java)
+
+2025
+
+• Developed a multi-threaded Deep Packet Inspection engine in Java that classifies network traffic across 22 application types
+using TLS SNI, DNS, HTTP headers, and QUIC protocol analysis.
+• Designed a concurrent packet-processing pipeline with multithreading to inspect live traffic streams with low latency and
+maximize classification throughput.
+
+EDUCATION
+Bachelor of Engineering, Biochemical Engineering — Jadavpur
+University
+Higher Secondary (Class XII), Science Stream (PCMB) — K.U.E.H.S
+
+Expected 01/2027
+Kolkata, India | GPA: 7.4
+
+01/2022
+Kalyani | GPA: 9.26
+
+
