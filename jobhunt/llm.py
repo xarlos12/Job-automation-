@@ -14,6 +14,7 @@ import json
 import re
 from typing import Any
 
+from . import scoring
 from .fetch import Job
 from .providers import LLMError, Provider, resolve
 
@@ -144,7 +145,7 @@ concrete about the deciding factor."""
 
 
 def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 1400,
-           provider: Provider | None = None, model: str | None = None) -> list[Job]:
+           provider: Provider | None = None, model: str | None = None, *, weights=None, locations=()) -> list[Job]:
     """Stage 1: score every surviving job. Mutates and returns `jobs`.
 
     A batch that fails to parse logs a warning and is skipped — one bad reply
@@ -152,6 +153,11 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
     """
     if provider is None or model is None:
         provider, model = resolve("screen")
+    system = SCREEN_SYSTEM
+    if weights is not None:
+        scoring.validate(weights)
+        system = scoring.PROMPT + ", ".join(locations)
+        profile = {k: v for k, v in profile.items() if k not in ("name", "email", "phone")}
     batch_size = max(1, int(batch_size))
     profile_blob = json.dumps(profile, ensure_ascii=False)
 
@@ -168,13 +174,15 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
         n = start // batch_size + 1
         try:
             raw = provider.complete(
-                model, SCREEN_SYSTEM,
+                model, system,
                 f"CANDIDATE PROFILE:\n{profile_blob}\n\n"
-                f"JOBS:\n{json.dumps(payload, ensure_ascii=False)}",
+                f"JOBS:\n{json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}",
                 SCREEN_MAX_TOKENS, json_mode=True,
             )
             results = {}
             for r in _as_list(parse_json(raw)):
+                if not isinstance(r, dict):
+                    continue
                 jid = r.get("job_id")
                 if jid:
                     results[str(jid)] = r
@@ -185,6 +193,15 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
         for j in batch:
             r = results.get(j.job_id)
             if not r:
+                continue
+            if weights is not None:
+                try:
+                    j.score, j.breakdown = scoring.calculate(r, j.posted_at, weights)
+                except (KeyError, ValueError, TypeError):
+                    print(f"  ! invalid ratings for {j.job_id}, deferred")
+                    continue
+                details = " · ".join(f"{k} {v:g}" for k, v in j.breakdown.items())
+                j.reason = f"{str(r.get('reason', '')).strip()} [{details}]"
                 continue
             try:
                 j.score = max(0.0, min(10.0, float(r.get("score", 0))))

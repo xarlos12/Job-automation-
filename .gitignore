@@ -34,3 +34,9 @@ env/
 Thumbs.db
 *:Zone.Identifier
 Final resume Sayan Bhuiya.pdf
+
+# Local application history and SQLite sidecars
+*.sqlite3*
+frontend/node_modules/
+frontend/dist/
+!frontend/index.html

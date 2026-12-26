@@ -12,7 +12,14 @@
 # LLM bill small: roughly 2000 raw postings -> 40 candidates before a single
 # token is spent.
 
+fetch:
+  workers: 6
+  retries: 2
+  report: out/boards.json
+
 filters:
+  # Keep unspecified experience and ranges starting at or below this value.
+  max_required_years: 2
   # --------------------------------------------------------------------------
   # TITLE FILTER
   # --------------------------------------------------------------------------
@@ -252,7 +259,7 @@ filters:
   # LOCATION FILTER
   # --------------------------------------------------------------------------
   #
-  # Substrings matched against "<location> <title>", case-insensitive.
+  # Match whole location names, case-insensitive.
   #
   # These are the Indian tech locations worth keeping for your current search.
   # Remote is also allowed separately below.
@@ -261,7 +268,6 @@ filters:
     - bangalore
     - bengaluru
     - india
-    - remote
     - pune
     - hyderabad
     - gurgaon
@@ -273,7 +279,7 @@ filters:
     - kolkata
 
 
-  # If true, anything reading as remote passes the location gate.
+  # Allow remote roles in listed locations or with global/unspecified scope.
   allow_remote: true
 
 
@@ -298,12 +304,22 @@ screen_jd_chars: 1400
 # More context is needed when generating application material.
 draft_jd_chars: 6000
 
-# Only jobs scoring 7/10 or higher proceed to drafting.
+# Maximum jobs sent for screening each run. Excess jobs remain unseen.
+max_screen_jobs: 40
+score_weights:
+  skills: 35
+  experience: 25
+  role: 15
+  projects: 10
+  location: 10
+  freshness: 5
+
+# Only jobs meeting this threshold proceed to drafting.
 #
 # Keep this relatively strict because the goal is not to produce lots of
 # mediocre applications. The goal is to surface jobs where your resume is
 # genuinely defensible.
-score_threshold: 6.0
+score_threshold: 5.0
 
 # Maximum number of expensive draft calls per run.
 max_per_digest: 5
@@ -315,6 +331,7 @@ max_per_digest: 5
 
 companies_file: companies.yaml
 profile_file: profile.json
-seen_file: seen.json
+database_file: jobhunt.sqlite3
+seen_file: seen.json  # one-time legacy import
 digest_file: out/digest.html
 tracker_csv: out/tracker.csv

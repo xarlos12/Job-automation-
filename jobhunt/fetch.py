@@ -1,6 +1,10 @@
 """Fetch jobs from public ATS APIs. No auth, no scraping, no ToS risk."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
+from pathlib import Path
+import json
 import html
 import re
 import time
@@ -44,6 +48,8 @@ class Job:
     score: float | None = None
     reason: str | None = None
     draft: dict[str, Any] = field(default_factory=dict)
+
+    breakdown: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -130,31 +136,90 @@ ENDPOINTS = {
 }
 
 
+def _request_board(ats, slug, name, session, retries):
+    url, parser = ENDPOINTS[ats]
+    for attempt in range(retries + 1):
+        delay = 2 ** attempt
+        try:
+            response = session.get(url.format(slug=slug), headers=UA, timeout=TIMEOUT)
+            status = response.status_code
+            if status == 200:
+                body = response.json()
+                items = body if ats == "lever" else body.get("jobs")
+                if not isinstance(items, list):
+                    return [], "invalid payload"
+                jobs = parser(slug, name, body)
+                valid = [j for j in jobs if j.title and j.url and not j.job_id.endswith(":None")]
+                if len(valid) != len(jobs):
+                    return valid, "invalid postings"
+                return valid, "ok" if valid else "empty"
+            error = f"HTTP {status}"
+            if status not in (408, 429, 500, 502, 503, 504):
+                break
+            wait = response.headers.get("Retry-After", "")
+            if wait:
+                if not wait.isdigit() or int(wait) > 30:
+                    break
+                delay = max(delay, int(wait))
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            error = type(exc).__name__
+        except (requests.RequestException, ValueError, TypeError, AttributeError,
+                KeyError, OverflowError, OSError) as exc:
+            return [], type(exc).__name__
+        if attempt < retries:
+            time.sleep(delay)
+    return [], error
+
+
 def fetch_board(ats: str, slug: str, company: str | None = None,
                 session: requests.Session | None = None) -> list[Job]:
-    """Hit one company's public board. Returns [] on any failure (never raises)."""
     if ats not in ENDPOINTS:
         raise ValueError(f"unknown ATS: {ats}")
-    url_tpl, parser = ENDPOINTS[ats]
-    sess = session or requests
-    try:
-        r = sess.get(url_tpl.format(slug=slug), headers=UA, timeout=TIMEOUT)
-        if r.status_code != 200:
-            print(f"  ! {ats}/{slug} -> HTTP {r.status_code}")
-            return []
-        return parser(slug, company or slug, r.json())
-    except Exception as e:  # dead slug, rate limit, network blip
-        print(f"  ! {ats}/{slug} -> {type(e).__name__}: {e}")
-        return []
+    jobs, status = _request_board(ats, slug, company or slug, session or requests, 2)
+    if status != "ok":
+        print(f"  ! {ats}/{slug} -> {status}")
+    return jobs
 
 
-def fetch_all(companies: Iterable[dict], sleep: float = 0.25) -> list[Job]:
-    jobs: list[Job] = []
-    session = requests.Session()
-    for c in companies:
-        got = fetch_board(c["ats"], c["slug"], c.get("name"), session=session)
-        if got:
-            print(f"  {c.get('name') or c['slug']:<28} {len(got):>4} jobs  ({c['ats']})")
-        jobs.extend(got)
-        time.sleep(sleep)
+def fetch_all(companies: Iterable[dict], sleep: float = 0.25, *, workers=6,
+              retries=2, report=None) -> list[Job]:
+    """Fetch concurrently, retaining YAML order for --limit and duplicate selection."""
+    boards = []
+    seen = set()
+    for item in companies:
+        row = item if isinstance(item, dict) else {}
+        ats, slug = row.get("ats"), row.get("slug")
+        name = row.get("name") or slug
+        status = None
+        if (not isinstance(ats, str) or ats not in ENDPOINTS or
+                not isinstance(slug, str) or not re.fullmatch(r"[\w.-]+", slug)
+                or slug in (".", "..") or not isinstance(name, str)):
+            status = "invalid board"
+        elif (ats, slug) in seen:
+            status = "duplicate"
+        else:
+            seen.add((ats, slug))
+        boards.append((ats, slug, name, status))
+
+    def poll(board):
+        ats, slug, name, status = board
+        if status:
+            return [], status
+        with requests.Session() as session:
+            result = _request_board(ats, slug, name, session, max(0, min(4, retries)))
+        if sleep:
+            time.sleep(sleep)
+        return result
+
+    jobs, rows = [], []
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, 12))) as pool:
+        for (ats, slug, name, _), (got, status) in zip(boards, pool.map(poll, boards)):
+            print(f"  {name} ({ats}/{slug}) {len(got)} jobs [{status}]")
+            rows.append(dict(ats=ats, slug=slug, name=name, status=status, jobs=len(got)))
+            jobs.extend(got)
+    print("  boards:", dict(Counter(r["status"] for r in rows)))
+    if report:
+        path = Path(report)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
     return jobs

@@ -13,6 +13,7 @@ Nothing here parses JSON or knows what a Job is. That lives in llm.py.
 from __future__ import annotations
 
 import base64
+import time
 import os
 from typing import Any
 
@@ -125,12 +126,24 @@ class GeminiProvider(Provider):
     BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def _post(self, model: str, body: dict) -> str:
-        r = requests.post(
-            f"{self.BASE}/{model}:generateContent",
-            params={"key": self._env("GEMINI_API_KEY")},
-            json=body,
-            timeout=TIMEOUT,
-        )
+        if getattr(self, "limited", False):
+            raise LLMError("Gemini rate limited, deferring remaining calls")
+        for attempt in range(2):
+            try:
+                r = requests.post(
+                    f"{self.BASE}/{model}:generateContent",
+                    params={"key": self._env("GEMINI_API_KEY")},
+                    json=body, timeout=TIMEOUT,
+                )
+            except requests.RequestException as exc:
+                raise LLMError(f"Gemini connection failed ({type(exc).__name__})") from None
+            if r.status_code != 429:
+                break
+            delay = r.headers.get("Retry-After", "5")
+            if attempt or not delay.isdigit() or int(delay) > 30:
+                self.limited = True
+                raise LLMError("Gemini HTTP 429, deferring remaining calls")
+            time.sleep(max(1, int(delay)))
         if r.status_code != 200:
             raise LLMError(f"gemini HTTP {r.status_code}: {r.text[:300]}")
         try:

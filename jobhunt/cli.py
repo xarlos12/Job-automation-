@@ -19,7 +19,7 @@ from .fetch import fetch_all
 from .mock import fetch_all_mock
 from .prefilter import prefilter
 from .providers import LLMError, resolve
-from .store import Store
+from .store import Store, STAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,12 +86,29 @@ def cmd_profile(args) -> int:
 
 
 # ---------------------------------------------------------------------- run --
+def _fetch(cfg):
+    companies = _cfg(cfg.get("companies_file", "companies.yaml")).get("companies") or []
+    options = cfg.get("fetch") or {}
+    return fetch_all(companies, workers=int(options.get("workers", 6)),
+                     retries=int(options.get("retries", 2)),
+                     report=options.get("report", "out/boards.json"))
+
+
+def cmd_check(args):
+    return 0 if _fetch(_cfg(args.config)) else 1
+
+
+def _store(cfg):
+    legacy = cfg.get("seen_file", "seen.json")
+    return Store(cfg.get("database_file", Path(legacy).with_suffix(".sqlite3")), legacy)
+
+
 def cmd_run(args) -> int:
     cfg = _cfg(args.config)
     profile = _load_profile(cfg, allow_sample=args.mock)
     if profile is None:
         return 1
-    store = Store(cfg.get("seen_file", "seen.json"))
+    store = _store(cfg)
     filters = cfg.get("filters", {}) or {}
 
     # ---- 1. fetch
@@ -99,11 +116,7 @@ def cmd_run(args) -> int:
     if args.mock:
         jobs = fetch_all_mock()
     else:
-        companies = _cfg(cfg.get("companies_file", "companies.yaml")).get("companies") or []
-        if not companies:
-            print("companies.yaml has no entries")
-            return 1
-        jobs = fetch_all(companies)
+        jobs = _fetch(cfg)
     scanned = len(jobs)
     if not scanned:
         print("no postings fetched — check the slugs in companies.yaml")
@@ -116,9 +129,17 @@ def cmd_run(args) -> int:
     jobs = store.unseen(jobs)
     print(f"  new since last run: {len(jobs)}")
     candidates = len(jobs)
-    if args.limit:
-        jobs = jobs[:args.limit]
-        print(f"  --limit {args.limit} applied")
+    limits = [args.limit]
+    if args.scorer != "keyword":
+        limits.append(cfg.get("max_screen_jobs"))
+    for limit in limits:
+        if limit is not None:
+            if type(limit) is not int or limit < 1:
+                print("Screening limits must be positive integers")
+                return 1
+            jobs = jobs[:limit]
+    if candidates > len(jobs):
+        print(f"  screening {len(jobs)}, deferred {candidates - len(jobs)}")
 
     if not jobs:
         subject, doc = digest_mod.build([], scanned, 0, store.stats())
@@ -128,6 +149,7 @@ def cmd_run(args) -> int:
 
     # ---- 3. screen
     scorer = "keyword" if args.scorer == "keyword" else "llm"
+    limited = False
     if scorer == "keyword":
         print(f"\n[3/5] screening {len(jobs)} jobs (keyword stub — DEV ONLY)")
         llm.keyword_screen(jobs, profile)
@@ -139,9 +161,12 @@ def cmd_run(args) -> int:
             return 1
         print(f"\n[3/5] screening {len(jobs)} jobs via {provider.name}/{model}")
         llm.screen(jobs, profile,
+                   weights=cfg.get("score_weights"), locations=filters.get("locations", []),
                    batch_size=int(cfg.get("screen_batch_size", 8)),
                    jd_chars=int(cfg.get("screen_jd_chars", 1400)),
                    provider=provider, model=model)
+
+        limited = getattr(provider, "limited", False) is True
 
     # If every batch failed, the digest would be empty and — worse — we would
     # record these jobs as seen and never show them again. Bail instead.
@@ -151,6 +176,7 @@ def cmd_run(args) -> int:
               "  Check the warnings above (bad key, rate limit, wrong model id).")
         return 1
 
+    jobs = [j for j in jobs if j.score is not None]
     threshold = float(cfg.get("score_threshold", 7.0))
     top_n = int(cfg.get("max_per_digest", 5))
     shortlist = sorted([j for j in jobs if (j.score or 0) >= threshold],
@@ -161,6 +187,8 @@ def cmd_run(args) -> int:
     print(f"\n[4/5] drafting kits for {len(shortlist)}")
     if not shortlist:
         print("  nothing cleared the threshold")
+    elif limited:
+        print("  skipping drafts after rate limit")
     elif scorer == "keyword" or args.no_draft:
         print("  skipped (keyword scorer / --no-draft)")
     else:
@@ -189,7 +217,7 @@ def cmd_run(args) -> int:
     else:
         print("  --send not passed, email skipped")
 
-    store.record(jobs, emailed=sent)
+    store.record(jobs, emailed=sent, shortlisted={j.job_id for j in shortlist})
     csv_path = store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
 
     print(f"\nfunnel: {scanned} scanned -> {passed_filters} passed filters "
@@ -200,16 +228,26 @@ def cmd_run(args) -> int:
 
 
 # ------------------------------------------------------------------- misc --
-def cmd_applied(args) -> int:
-    store = Store(_cfg(args.config).get("seen_file", "seen.json"))
-    ok = store.mark_applied(args.job_id)
-    print("marked applied" if ok else f"unknown job_id: {args.job_id}")
-    return 0 if ok else 1
+def cmd_status(args):
+    cfg = _cfg(args.config)
+    store = _store(cfg)
+    if not store.update(args.job_id, args.stage, args.note):
+        print(f"unknown job_id: {args.job_id}")
+        return 1
+    store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
+    print(f"{args.job_id} → {args.stage}")
+    return 0
+
+
+def cmd_history(args):
+    events = _store(_cfg(args.config)).history(args.job_id)
+    print(json.dumps(events, indent=2) if events else "Unknown job ID")
+    return 0 if events else 1
 
 
 def cmd_stats(args) -> int:
     cfg = _cfg(args.config)
-    store = Store(cfg.get("seen_file", "seen.json"))
+    store = _store(cfg)
     print(json.dumps(store.stats(), indent=2))
     print(f"csv: {store.export_csv(cfg.get('tracker_csv', 'out/tracker.csv'))}")
     return 0
@@ -222,6 +260,9 @@ def main(argv=None) -> int:
         description="Personal job-search agent. Finds and drafts; never submits.")
     p.add_argument("--config", default="config.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    check = sub.add_parser("check-boards", help="check boards without AI, mail or tracking")
+    check.set_defaults(func=cmd_check)
 
     sp = sub.add_parser("profile", help="turn a resume into profile.json")
     sp.add_argument("--resume", required=True, help="path to a .pdf, .txt or .md resume")
@@ -240,7 +281,17 @@ def main(argv=None) -> int:
 
     sa = sub.add_parser("applied", help="mark a job_id as applied")
     sa.add_argument("job_id")
-    sa.set_defaults(func=cmd_applied)
+    sa.set_defaults(func=cmd_status, stage="applied", note="")
+
+    status = sub.add_parser("status", help="change an application stage")
+    status.add_argument("job_id")
+    status.add_argument("stage", choices=STAGES)
+    status.add_argument("--note", default="")
+    status.set_defaults(func=cmd_status)
+
+    history = sub.add_parser("history", help="show dated application updates")
+    history.add_argument("job_id")
+    history.set_defaults(func=cmd_history)
 
     ss = sub.add_parser("stats", help="tracker summary + CSV export")
     ss.set_defaults(func=cmd_stats)

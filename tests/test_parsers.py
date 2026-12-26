@@ -113,7 +113,6 @@ def test_parsers_take_decoded_json_not_a_response():
     "Software Engineer II, Distributed Systems",
     "Software Development Engineer, Core Infra",
     "Backend Engineer (Go)",
-    "Site Reliability Engineer",
     "SDE II",
 ])
 def test_include_titles_match_real_titles(title):
@@ -132,6 +131,7 @@ def test_bare_sde_regex_does_not_match_the_spelled_out_title():
 
 
 @pytest.mark.parametrize("title", [
+    "Site Reliability Engineer",  # intentionally excluded in config.yaml
     "Staff Software Engineer, Storage",       # too senior
     "Engineering Manager, Platform",          # management track
     "Enterprise Account Executive",           # wrong function
@@ -145,14 +145,11 @@ def test_junk_titles_are_rejected(title):
     assert excluded or not included, f"{title!r} would have survived"
 
 
-def test_full_mock_funnel_keeps_only_the_five_real_matches():
+def test_full_mock_funnel_respects_target_experience_and_disciplines():
     kept = prefilter(fetch_all_mock(), FILTERS)
     titles = sorted(j.title for j in kept)
     assert titles == [
         "Backend Engineer (Go)",
-        "Site Reliability Engineer",
-        "Software Development Engineer, Core Infra",
-        "Software Engineer II, Distributed Systems",
         "Software Engineer, Networking",
     ]
 
@@ -163,7 +160,8 @@ def test_stale_posting_is_dropped_by_freshness_gate():
 
 
 def test_wrong_city_dropped_but_remote_kept():
-    kept = prefilter(fetch_all_mock(), FILTERS)
+    # Isolate geography from the independent experience and SRE exclusions.
+    kept = prefilter(fetch_all_mock(), {"locations": FILTERS["locations"], "allow_remote": True})
     assert not any("San Francisco" in (j.location or "") for j in kept)
     assert any("Remote" in (j.location or "") for j in kept)
 

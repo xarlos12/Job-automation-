@@ -331,10 +331,10 @@ This is the part that turns it from a script into an agent. GitHub will run it
 for you on a schedule, for free, with your laptop closed.
 
 1. Push your `config.yaml` and `companies.yaml` changes to your fork.
-   **`.env`, `profile.json`, your resume and `seen.json` are all gitignored and
+   **`.env`, `profile.json`, your resume, `seen.json` and `jobhunt.sqlite3` are all gitignored and
    will not be pushed** — that's deliberate. Nothing personal enters git, so a
    public fork is fine. Your key and profile go in as secrets in the next step,
-   and `seen.json` is carried between runs by GitHub's cache.
+   and `jobhunt.sqlite3` is carried between runs by GitHub's cache.
 
 2. In your fork: **Settings → Secrets and variables → Actions**.
 
@@ -380,11 +380,9 @@ python -m jobhunt stats
 
 `out/tracker.csv` opens in Excel or Google Sheets.
 
-`seen.json` means you're never shown the same job twice. Don't delete it unless
-you want to start over. It's gitignored, so it stays on your machine — and in
-GitHub Actions it's kept in the cache between runs. If you pause the schedule
-for more than a week the cache expires and you'll be re-shown some older jobs
-once; that's the only downside, and it's harmless.
+The tracker imports `seen.json` once. Back up `jobhunt.sqlite3` to keep your
+history. GitHub Actions uses a separate cache that can expire. See the
+[tracking commands](README.md#tracking) to record interviews and notes.
 
 ---
 

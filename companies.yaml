@@ -1,41 +1,214 @@
-# Boards to poll. One entry per company.
-#
-#   ats:   greenhouse | lever | ashby
-#   slug:  the company's board identifier (NOT its domain)
-#   name:  whatever you want to see in the digest
-#
-# The slug is the last path segment of the company's public careers board:
-#   https://boards.greenhouse.io/<slug>        -> ats: greenhouse
-#   https://jobs.lever.co/<slug>               -> ats: lever
-#   https://jobs.ashbyhq.com/<slug>            -> ats: ashby
-#
-# THESE ARE EXAMPLES — verify each one before you trust the output. Companies
-# migrate between ATS vendors and slugs go dead. Check a slug in your browser:
-#   https://boards-api.greenhouse.io/v1/boards/<slug>/jobs?content=true
-#   https://api.lever.co/v0/postings/<slug>?mode=json
-#   https://api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true
-#
-# A dead slug is not fatal: fetch_board prints the HTTP status and returns [],
-# so one bad entry never takes down the run. Watch the per-board job counts on
-# stdout — a board reporting 0 jobs every day is a slug that needs fixing.
-#
-# Start with 10-15 companies you would actually join. A list of 200 is mostly
-# noise and makes the prefilter counts impossible to reason about.
-
+# One public board per company. Slugs are case-sensitive (e.g. Sprinto).
+# Checked against the jobhunt.fetch endpoints. Openings and locations change.
+# Original entries that returned HTTP 404 during verification. Recheck before enabling.
+#  - {ats: greenhouse, slug: nirmata, name: Nirmata}
+#  - {ats: greenhouse, slug: postman, name: Postman}
+#  - {ats: greenhouse, slug: innovaccer, name: Innovaccer}
 
 companies:
-  - {ats: ashby,      slug: sarvam,        name: Sarvam}
-  - {ats: greenhouse, slug: nirmata,       name: Nirmata}
-  - {ats: greenhouse, slug: postman,       name: Postman}
-  - {ats: lever,      slug: meesho,        name: Meesho}
-  - {ats: ashby,      slug: gen-digital,   name: Gen Digital}
-  - {ats: lever,      slug: sprinto,       name: Sprinto}
-  - {ats: greenhouse, slug: innovaccer,    name: Innovaccer}
-  - {ats: lever,      slug: cred,          name: CRED}
-  - {ats: lever,      slug: mindtickle,    name: Mindtickle}
-  - {ats: ashby,      slug: emergence,     name: Emergence Software}
-  - {ats: ashby,      slug: serval,        name: Serval}
-  - {ats: ashby,      slug: maxima,        name: Maxima}
-  - {ats: ashby,      slug: tessera-labs,  name: Tessera Labs}
-  - {ats: ashby,      slug: notion,        name: Notion}
-  - {ats: ashby,      slug: rilla,         name: Rilla}
+
+  # India engineering titles with junior, graduate, intern or level I indicators
+  - {ats: ashby, slug: "abnormal.ai", name: "Abnormal AI"}
+  - {ats: lever, slug: "aeratechnology", name: "Aera Technology"}
+  - {ats: ashby, slug: "aiprise", name: "AiPrise"}
+  - {ats: lever, slug: "brillio-2", name: "Brillio"}
+  - {ats: ashby, slug: "certa", name: "Certa"}
+  - {ats: lever, slug: "drivetrain", name: "Drivetrain"}
+  - {ats: lever, slug: "dnb", name: "Dun & Bradstreet"}
+  - {ats: greenhouse, slug: "enterpret", name: "Enterpret"}
+  - {ats: greenhouse, slug: "galaxydigitalservices", name: "Galaxy"}
+  - {ats: greenhouse, slug: "greenlandinvestmentmanagement", name: "Greenland Investment Management"}
+  - {ats: ashby, slug: "handshake", name: "Handshake"}
+  - {ats: lever, slug: "hevodata", name: "Hevo Data"}
+  - {ats: greenhouse, slug: "karya", name: "Karya"}
+  - {ats: lever, slug: "mactores", name: "Mactores"}
+  - {ats: greenhouse, slug: "mongodb", name: "MongoDB"}
+  - {ats: ashby, slug: "netspend-careers-page", name: "Netspend"}
+  - {ats: greenhouse, slug: "nice", name: "NICE"}
+  - {ats: lever, slug: "onit", name: "Onit"}
+  - {ats: greenhouse, slug: "rubrik", name: "Rubrik"}
+  - {ats: lever, slug: "safe", name: "SAFE"}
+  - {ats: greenhouse, slug: "showpad", name: "Showpad"}
+  - {ats: greenhouse, slug: "sigmoid", name: "Sigmoid"}
+  - {ats: greenhouse, slug: "smartsheet", name: "Smartsheet"}
+  - {ats: greenhouse, slug: "sonicwall", name: "SonicWall"}
+  - {ats: lever, slug: "veeva", name: "Veeva Systems"}
+  - {ats: lever, slug: "Wayground", name: "Wayground"}
+  - {ats: lever, slug: "weloglobal", name: "Welocalize"}
+  - {ats: lever, slug: "zeta", name: "Zeta"}
+  - {ats: greenhouse, slug: "zinier", name: "Zinier"}
+
+  # Other boards with India listings
+  - {ats: greenhouse, slug: "6sense", name: "6sense"}
+  - {ats: lever, slug: "acceldata", name: "Acceldata"}
+  - {ats: greenhouse, slug: "aidashinc", name: "AiDASH"}
+  - {ats: greenhouse, slug: "alphagrepsecurities", name: "AlphaGrep Securities"}
+  - {ats: greenhouse, slug: "anaplan", name: "Anaplan"}
+  - {ats: ashby, slug: "anyscale", name: "Anyscale"}
+  - {ats: greenhouse, slug: "arcesiumllc", name: "Arcesium LLC"}
+  - {ats: greenhouse, slug: "arianetworksinc", name: "Aria Networks, Inc."}
+  - {ats: lever, slug: "beghouconsulting", name: "Beghou Consulting"}
+  - {ats: ashby, slug: "beyondsoft", name: "Beyondsoft"}
+  - {ats: ashby, slug: "bidgely-inc", name: "Bidgely"}
+  - {ats: greenhouse, slug: "bitgo", name: "BitGo"}
+  - {ats: ashby, slug: "bjakcareer", name: "Bjak"}
+  - {ats: ashby, slug: "bolna", name: "Bolna"}
+  - {ats: ashby, slug: "broccoli", name: "Broccoli"}
+  - {ats: ashby, slug: "buspatrol", name: "BusPatrol"}
+  - {ats: greenhouse, slug: "capco", name: "Capco"}
+  - {ats: greenhouse, slug: "celonis", name: "Celonis"}
+  - {ats: ashby, slug: "cerebras", name: "Cerebras"}
+  - {ats: ashby, slug: "certifyos", name: "CertifyOS"}
+  - {ats: ashby, slug: "ciroos", name: "Ciroos"}
+  - {ats: ashby, slug: "cognition", name: "Cognition"}
+  - {ats: greenhouse, slug: "CohereHealth", name: "Cohere Health"}
+  - {ats: greenhouse, slug: "coinbase", name: "Coinbase"}
+  - {ats: greenhouse, slug: "commerceiq", name: "CommerceIQ"}
+  - {ats: ashby, slug: "commure", name: "Commure"}
+  - {ats: greenhouse, slug: "contentstack", name: "Contentstack"}
+  - {ats: greenhouse, slug: "conviva", name: "Conviva"}
+  - {ats: greenhouse, slug: "cordance", name: "Cordance"}
+  - {ats: greenhouse, slug: "couchbaseinc", name: "Couchbase, Inc."}
+  - {ats: lever, slug: "cred", name: "CRED"}
+  - {ats: ashby, slug: "cube", name: "Cube"}
+  - {ats: ashby, slug: "Cyberhaven", name: "Cyberhaven"}
+  - {ats: greenhouse, slug: "databricks", name: "Databricks"}
+  - {ats: greenhouse, slug: "deepintent", name: "DeepIntent"}
+  - {ats: greenhouse, slug: "deliveroo", name: "Deliveroo"}
+  - {ats: ashby, slug: "demandbase", name: "Demandbase"}
+  - {ats: greenhouse, slug: "dept", name: "DEPT®"}
+  - {ats: ashby, slug: "Diagrid", name: "Diagrid"}
+  - {ats: greenhouse, slug: "doordashindia", name: "DoorDash India"}
+  - {ats: lever, slug: "doxel", name: "Doxel"}
+  - {ats: lever, slug: "dozee", name: "Dozee"}
+  - {ats: greenhouse, slug: "dunnhumby", name: "dunnhumby"}
+  - {ats: ashby, slug: "ema", name: "Ema"}
+  - {ats: lever, slug: "endpointclinical", name: "Endpoint Clinical"}
+  - {ats: greenhouse, slug: "energyexemplarllc", name: "Energy Exemplar"}
+  - {ats: lever, slug: "entrata", name: "Entrata"}
+  - {ats: greenhouse, slug: "purestorage", name: "Everpure"}
+  - {ats: lever, slug: "extremenetworks", name: "Extreme Networks"}
+  - {ats: lever, slug: "fampay", name: "FamPay"}
+  - {ats: greenhouse, slug: "fivetran", name: "Fivetran"}
+  - {ats: ashby, slug: "gen-digital", name: "Gen Digital"}
+  - {ats: greenhouse, slug: "gitlab", name: "GitLab"}
+  - {ats: greenhouse, slug: "gleanwork", name: "Glean"}
+  - {ats: lever, slug: "gohighlevel", name: "HighLevel"}
+  - {ats: ashby, slug: "granica", name: "Granica"}
+  - {ats: greenhouse, slug: "gravitonresearchcapital", name: "Graviton Research Capital LLP"}
+  - {ats: greenhouse, slug: "hackerrank", name: "HackerRank"}
+  - {ats: greenhouse, slug: "hearcomin", name: "Hear.com IN"}
+  - {ats: greenhouse, slug: "highradius", name: "HighRadius"}
+  - {ats: greenhouse, slug: "imc", name: "IMC"}
+  - {ats: greenhouse, slug: "instawork", name: "Instawork"}
+  - {ats: greenhouse, slug: "instead", name: "Instead"}
+  - {ats: greenhouse, slug: "insurityindia", name: "Insurity India"}
+  - {ats: ashby, slug: "interview-kickstart", name: "Interview Kickstart"}
+  - {ats: greenhouse, slug: "a3c41b8b71eff8c4", name: "Ivanti"}
+  - {ats: ashby, slug: "kaigentic", name: "Kaigentic"}
+  - {ats: ashby, slug: "kandou-ai", name: "Kandou AI"}
+  - {ats: greenhouse, slug: "knowbe4", name: "KnowBe4"}
+  - {ats: lever, slug: "kobie", name: "Kobie"}
+  - {ats: ashby, slug: "kong", name: "Kong"}
+  - {ats: greenhouse, slug: "konovo", name: "Konovo"}
+  - {ats: lever, slug: "levelai", name: "Level AI"}
+  - {ats: ashby, slug: "lgads", name: "LG Ad Solutions"}
+  - {ats: lever, slug: "lingarogroup", name: "Lingaro Group"}
+  - {ats: ashby, slug: "lyric", name: "Lyric"}
+  - {ats: ashby, slug: "lyzr", name: "Lyzr"}
+  - {ats: ashby, slug: "maxima", name: "Maxima"}
+  - {ats: lever, slug: "meesho", name: "Meesho"}
+  - {ats: ashby, slug: "meraki-labs", name: "Meraki Labs"}
+  - {ats: lever, slug: "mindtickle", name: "Mindtickle"}
+  - {ats: greenhouse, slug: "mitratech", name: "Mitratech"}
+  - {ats: greenhouse, slug: "mitsogoinc", name: "Mitsogo Inc"}
+  - {ats: greenhouse, slug: "gomotive", name: "Motive"}
+  - {ats: greenhouse, slug: "nasdaq", name: "Nasdaq"}
+  - {ats: ashby, slug: "netgear", name: "NETGEAR"}
+  - {ats: lever, slug: "netomi", name: "Netomi"}
+  - {ats: ashby, slug: "neuralconcept", name: "Neural Concept"}
+  - {ats: lever, slug: "neuron7", name: "Neuron7"}
+  - {ats: greenhouse, slug: "neweratech", name: "New Era Technology"}
+  - {ats: greenhouse, slug: "newsweek", name: "Newsweek"}
+  - {ats: greenhouse, slug: "nksecuritiesresearch", name: "NK Securities Research"}
+  - {ats: ashby, slug: "notion", name: "Notion"}
+  - {ats: greenhouse, slug: "okta", name: "Okta"}
+  - {ats: lever, slug: "Onehouse", name: "Onehouse"}
+  - {ats: ashby, slug: "openai", name: "OpenAI"}
+  - {ats: greenhouse, slug: "openfx", name: "OpenFX"}
+  - {ats: ashby, slug: "opengov", name: "OpenGov"}
+  - {ats: ashby, slug: "outmarket", name: "Outmarket"}
+  - {ats: greenhouse, slug: "ownwell", name: "Ownwell"}
+  - {ats: greenhouse, slug: "particle41llc", name: "Particle41"}
+  - {ats: greenhouse, slug: "payoneer", name: "Payoneer"}
+  - {ats: greenhouse, slug: "pay2dc", name: "PayPay India"}
+  - {ats: lever, slug: "pditechnologies", name: "PDI Technologies"}
+  - {ats: greenhouse, slug: "pippintitleindia", name: "Pippin Technologies India"}
+  - {ats: greenhouse, slug: "pistontechnologies", name: "Piston Technologies"}
+  - {ats: ashby, slug: "plane", name: "Plane"}
+  - {ats: greenhouse, slug: "platformscience", name: "Platform Science"}
+  - {ats: greenhouse, slug: "point72", name: "Point72"}
+  - {ats: lever, slug: "portcast", name: "Portcast"}
+  - {ats: greenhouse, slug: "project44", name: "project44"}
+  - {ats: greenhouse, slug: "quince", name: "Quince"}
+  - {ats: greenhouse, slug: "redwoodsoftware", name: "Redwood Software"}
+  - {ats: ashby, slug: "rox-data-corp", name: "Rox"}
+  - {ats: greenhouse, slug: "samsara", name: "Samsara"}
+  - {ats: ashby, slug: "sardine", name: "Sardine"}
+  - {ats: ashby, slug: "sarvam", name: "Sarvam"}
+  - {ats: greenhouse, slug: "saucelabs", name: "Sauce Labs Inc."}
+  - {ats: lever, slug: "saviynt", name: "Saviynt"}
+  - {ats: greenhouse, slug: "schrdinger", name: "Schrödinger"}
+  - {ats: greenhouse, slug: "scopely", name: "Scopely"}
+  - {ats: ashby, slug: "secfix", name: "Secfix"}
+  - {ats: greenhouse, slug: "sentinellabs", name: "SentinelOne"}
+  - {ats: lever, slug: "shyftlabs", name: "ShyftLabs"}
+  - {ats: ashby, slug: "signoz", name: "SigNoz"}
+  - {ats: lever, slug: "Simfluent", name: "Simfluent"}
+  - {ats: greenhouse, slug: "skildai-careers", name: "Skild AI"}
+  - {ats: lever, slug: "smarsh", name: "Smarsh"}
+  - {ats: lever, slug: "smart-working-solutions", name: "Smart Working"}
+  - {ats: ashby, slug: "span", name: "SPAN"}
+  - {ats: ashby, slug: "spector-ai", name: "Spector AI"}
+  - {ats: lever, slug: "spreetail", name: "Spreetail"}
+  - {ats: lever, slug: "Sprinto", name: "Sprinto"}
+  - {ats: greenhouse, slug: "squarepointcapital", name: "Squarepoint Capital"}
+  - {ats: greenhouse, slug: "stripe", name: "Stripe"}
+  - {ats: greenhouse, slug: "superapp", name: "SuperApp"}
+  - {ats: greenhouse, slug: "sureify", name: "Sureify"}
+  - {ats: ashby, slug: "surveymonkey", name: "SurveyMonkey"}
+  - {ats: lever, slug: "tandems", name: "Tandems"}
+  - {ats: ashby, slug: "tessera-labs", name: "Tessera Labs"}
+  - {ats: lever, slug: "thinkahead", name: "AHEAD"}
+  - {ats: greenhouse, slug: "tide", name: "Tide"}
+  - {ats: greenhouse, slug: "togetherai", name: "Together AI"}
+  - {ats: greenhouse, slug: "towerresearchcapital", name: "Tower Research Capital"}
+  - {ats: ashby, slug: "triomics", name: "Triomics"}
+  - {ats: greenhouse, slug: "truveta", name: "Truveta"}
+  - {ats: lever, slug: "ttecdigital", name: "TTEC Digital"}
+  - {ats: greenhouse, slug: "turing", name: "Turing"}
+  - {ats: lever, slug: "turvo", name: "Turvo"}
+  - {ats: greenhouse, slug: "twilio", name: "Twilio"}
+  - {ats: lever, slug: "uei", name: "Universal Electronics"}
+  - {ats: ashby, slug: "uptimeai", name: "UptimeAI"}
+  - {ats: lever, slug: "valgenesis", name: "ValGenesis"}
+  - {ats: greenhouse, slug: "valtech", name: "Valtech"}
+  - {ats: greenhouse, slug: "veeamsoftware", name: "Veeam Software"}
+  - {ats: lever, slug: "vendavo", name: "Vendavo"}
+  - {ats: greenhouse, slug: "vmlenterprisesolutions", name: "VML/WPP Enterprise Solutions"}
+  - {ats: greenhouse, slug: "vonage", name: "Vonage"}
+  - {ats: ashby, slug: "vultr", name: "Vultr"}
+  - {ats: lever, slug: "wmg", name: "Warner Music Group"}
+  - {ats: greenhouse, slug: "winhomeinspection", name: "WIN Home Inspection"}
+  - {ats: ashby, slug: "Wisdom-AI", name: "WisdomAI"}
+  - {ats: greenhouse, slug: "yipitdata", name: "YipitData"}
+  - {ats: greenhouse, slug: "yugabyte", name: "YugabyteDB"}
+  - {ats: ashby, slug: "zapier", name: "Zapier"}
+  - {ats: greenhouse, slug: "zetaglobal", name: "Zeta Global"}
+  - {ats: lever, slug: "zimperium", name: "Zimperium"}
+  - {ats: greenhouse, slug: "zscaler", name: "Zscaler"}
+
+  # Previously tracked boards without an India location at verification
+  - {ats: ashby, slug: "emergence", name: "Emergence Software"}
+  - {ats: ashby, slug: "rilla", name: "Rilla"}
+  - {ats: ashby, slug: "serval", name: "Serval"}

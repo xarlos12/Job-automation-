@@ -20,6 +20,35 @@ read the digest, edit the cover note, and press submit yourself.
 
 ---
 
+## Personal web app
+
+From the repository root on Linux or WSL with Python 3.12 and Node 24 installed, run
+
+```bash
+./start-web.sh
+```
+
+Open [JobHunt](http://127.0.0.1:8000) and keep the terminal running.
+Press Ctrl+C to stop. The launcher installs missing dependencies, builds
+React and serves both the site and API from one FastAPI process.
+Keep it on loopback. It has no password or separate user accounts.
+Do not expose it through a public tunnel or reverse proxy.
+
+The dashboard and CLI use the same local SQLite database, YAML settings,
+profile and reports. Company and preference edits change the YAML files.
+The dashboard shows tracked jobs, including older listings which may have
+closed. Only jobs recorded after the web update have stored descriptions
+and application kits. Use Discover jobs to open a posting, save it or
+change its stage. Drag cards in Applications or use the stage dropdown
+on a phone. CSV exports include your notes.
+
+Validate all checks public boards without AI. Run search screens new
+postings using your configured provider and optional drafts. Uploading a
+resume for extraction or generating a kit also calls your provider and
+may incur charges. The web app never sends email or submits applications.
+Avoid starting the CLI pipeline while a web search is running.
+GitHub Actions runs independently and does not share this database.
+
 ## Run it in 30 seconds, no API key
 
 ```bash
@@ -37,13 +66,13 @@ pipeline runs with no secrets configured. You should see:
 
 ```
 [2/5] filtering
-  prefilter: 12 -> 5 (dropped title=5 location=1 stale=1)
-[3/5] screening 5 jobs (keyword stub — DEV ONLY)
-  3 scored >= 7.0
+  prefilter: 12 -> 2 (dropped title=7 location=1 experience=2 stale=0)
+[3/5] screening 2 jobs (keyword stub — DEV ONLY)
+  1 scored >= 5.0
 [5/5] digest
   wrote out/digest.html
 
-funnel: 12 scanned -> 5 passed filters -> 5 new -> 3 in digest
+funnel: 12 scanned -> 2 passed filters -> 2 new -> 1 in digest
 ```
 
 Open `out/digest.html` in a browser. That's the email you'd have received.
@@ -67,12 +96,23 @@ careers board:
 | `jobs.lever.co/netlify` | `lever` | `netlify` |
 | `jobs.ashbyhq.com/ramp` | `ashby` | `ramp` |
 
-The shipped list is **examples** — verify each before trusting the output.
-Companies migrate between ATS vendors and slugs go dead. A dead slug prints an
-HTTP status and returns nothing; it never kills the run. Watch the per-board
-counts on stdout: a board reporting 0 every day is a slug that needs fixing.
+The list includes 200 boards. Boards with India-based engineering openings
+whose titles suggested early-career roles at the time of review come first.
+Check the experience requirements in each posting. Slugs are case-sensitive.
 
-Start with 10–15 companies. A list of 200 is mostly noise.
+Run `python -m jobhunt check-boards` to test live boards without loading a
+resume, contacting an AI model, emailing or recording jobs. This and normal
+live runs write per-board counts and statuses to `out/boards.json`. Empty
+boards can be valid. The check exits successfully if any postings were found.
+
+The CLI polls up to six boards concurrently, keeping the configured order
+for screening. Set `fetch.workers` (1–12) and `fetch.retries` (0–4) in
+`config.yaml`. Transient failures get two retries by default.
+
+For a first live run, use
+`python -m jobhunt run --limit 10` to cap AI screening at ten new jobs.
+This still fetches all boards and records screened jobs in `jobhunt.sqlite3`.
+Review boards that repeatedly return errors or zero postings.
 
 **No LinkedIn or Naukri.** Neither has a public API and scraping them violates
 their terms of service. The three ATS endpoints above are documented, unauthenticated,
@@ -90,11 +130,24 @@ filters:
   locations: [bangalore, bengaluru, india]
   allow_remote: true
   max_age_days: 30
-score_threshold: 7.0
+  max_required_years: 2
+score_threshold: 5.0
 max_per_digest: 5
 ```
 
-> **`sde` does not match "Software Development Engineer".** They share no
+> The experience filter checks common numeric minimums in job descriptions.
+It keeps unspecified requirements and ranges starting at two years or less.
+Set `max_required_years: null` to disable it. Generic remote and global roles
+pass unless a recognized restriction rules them out. Remote regions outside
+your location list are skipped, including broad labels like APAC. Verify
+eligibility manually when the language is ambiguous.
+
+Duplicates are checked before screening using IDs, URLs without common
+tracking parameters, and matching company, title, location and normalized
+descriptions of at least 100 characters across different ATS providers.
+Older history entries still work for ID and URL matching.
+
+**`sde` does not match "Software Development Engineer".** They share no
 > substring. Use `\bsde\b` for the acronym *and* list the spelled-out variants
 > separately, or you'll silently miss half of Amazon-style postings. There's a
 > test pinning this.
@@ -155,25 +208,32 @@ with a `complete()` method, plus an entry in the `PROVIDERS` dict.
 
 ## Tracking
 
-`seen.json` is both the dedupe index and the application tracker — a job you've
-already been shown is never shown again. It's gitignored: it's yours, and
-shipping one would break the first run for anyone who cloned the repo.
+The CLI imports existing `seen.json` records once into `jobhunt.sqlite3`.
+The JSON file stays unchanged. Back up the SQLite file when the CLI is idle.
+Old records retain their scores. New AI scores include a breakdown.
+Use a real ID from `out/tracker.csv` in place of the example below.
 
 ```bash
-python -m jobhunt applied "greenhouse:stripe:5501001"   # id is in the digest
-python -m jobhunt stats                                 # + CSV export
+python -m jobhunt stats
+python -m jobhunt status "greenhouse:stripe:5501001" saved
+python -m jobhunt applied "greenhouse:stripe:5501001"
+python -m jobhunt status "greenhouse:stripe:5501001" interview --note "Technical round Friday"
+python -m jobhunt history "greenhouse:stripe:5501001"
 ```
 
-`out/tracker.csv` opens in any spreadsheet.
-
----
+Available stages are screened, shortlisted, saved, applied, assessment,
+interview, offer, rejected and withdrawn. Updates refresh the CSV and add
+a dated history event. The CSV shows the latest nonempty note. Applied
+counts include candidates advanced to assessment, interview or offer.
+Only explicitly marking applied sets the application date.
+Keep personal notes out of shared CSV exports.
 
 ## Scheduling
 
-[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs it at 06:00 IST
-on weekdays. `seen.json` is carried between runs with `actions/cache`, not
-committed — it's personal, and a `seen.json` in the repo would mark every job as
-already-seen for anyone who cloned it. Nothing personal ever enters git.
+[The workflow](.github/workflows/daily.yml) runs at 06:00 IST on weekdays.
+GitHub Actions caches its own SQLite database and can restore the old JSON
+cache for migration. Local changes do not sync to Actions. Caches can expire.
+Use a local backup for long-term history.
 
 Repository **secrets** to set (Settings → Secrets and variables → Actions):
 
@@ -205,9 +265,9 @@ jobhunt/
   llm.py         screen() / draft() / build_profile() / keyword stub
   digest.py      HTML email (inline CSS only — Gmail strips <style>)
   mailer.py      SMTP
-  store.py       seen.json dedupe + tracker + CSV export
+  store.py       SQLite dedupe + tracker + CSV export
   mock.py        fixtures in each ATS's native JSON shape
-  cli.py         argparse: profile / run / applied / stats
+  cli.py         argparse commands for search, tracking and board checks
 config.yaml      filters, thresholds, paths
 companies.yaml   boards to poll
 tests/           55 tests, no network, no key
@@ -254,11 +314,18 @@ No network, no API key, no cost. The suite covers:
 
 ---
 
-## Cost
+## Weighted scoring and cost controls
 
-With ~15 boards, a tight `config.yaml`, Haiku screening and Sonnet drafting,
-this lands in the low single-digit rupees per day. The prefilter is what makes
-that true: nothing reaches a model until it has already passed title, location
-and freshness. Set `SCREEN_PROVIDER=groq` or `gemini` and it's free.
+The AI rates skills (35%), experience (25%), role (15%), projects (10%) and
+location (10%) in one response per batch. Python adds freshness (5%) using
+the board date, which may be an update date. It falls from 10 to 0 over
+30 days. Unknown dates get 5. Adjust `score_weights` in `config.yaml` to
+total 100. Results remain on a 0–10 scale. The offline keyword stub uses
+its own formula.
 
-Use `--limit` while tuning filters so a bad regex can't run up a bill.
+By default, each run screens up to 40 new jobs in batches of eight and
+drafts up to five kits. This limits jobs, not currency or token charges.
+Use `--limit 10 --no-draft` for a smaller run. Deferred and unscored jobs
+remain eligible next time. Gemini retries a rate limit once after a short
+wait and pauses further calls for that stage if still limited. A screening
+rate limit also skips drafting. Check your provider account for actual costs.
