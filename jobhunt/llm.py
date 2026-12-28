@@ -187,7 +187,7 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
                 if jid:
                     results[str(jid)] = r
         except (LLMError, ValueError, KeyError, TypeError) as e:
-            print(f"  ! screen batch {n} failed ({type(e).__name__}: {e}) — skipping")
+            print(f"  ! screen batch {n} failed ({type(e).__name__}) — skipping")
             continue
 
         for j in batch:

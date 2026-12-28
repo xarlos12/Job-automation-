@@ -1,5 +1,7 @@
 # jobhunt
 
+[Public multi-user beta setup, PostgreSQL import and monitoring](BETA.md)
+
 A personal job-search agent. It reads public ATS APIs every morning, throws away
 the ~99% that don't fit you, scores what's left against your resume, drafts an
 application kit for the best few, and emails you a digest.

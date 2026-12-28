@@ -1,0 +1,15 @@
+name: Beta catalog health
+on:
+  schedule:
+    - cron: '35 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: vars.BETA_ORIGIN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check database and recent catalog refresh
+        env:
+          ORIGIN: ${{ vars.BETA_ORIGIN }}
+        run: curl --proto '=https' --fail --silent --show-error --retry 2 --max-time 45 "${ORIGIN%/}/health"

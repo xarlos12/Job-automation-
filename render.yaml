@@ -1,0 +1,28 @@
+databases:
+  - name: jobhunt-db
+    ipAllowList: []
+services:
+  - type: web
+    name: jobhunt-beta
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m jobhunt.catalog migrate && uvicorn jobhunt.beta:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /live
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jobhunt-db
+          property: connectionString
+      - key: ENABLE_AI
+        value: "0"
+  - type: cron
+    name: jobhunt-refresh
+    runtime: python
+    schedule: "15 */6 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m jobhunt.catalog migrate && python -m jobhunt.catalog refresh && python -m jobhunt.alerts
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jobhunt-db
+          property: connectionString
