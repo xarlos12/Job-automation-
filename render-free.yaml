@@ -1,0 +1,32 @@
+# Free trial deployment; separate from the original production Blueprint.
+databases:
+  - name: jobhunt-free-db
+    plan: free
+    region: singapore
+    ipAllowList: []
+
+services:
+  - type: web
+    name: jobhunt-beta-free
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # Refresh on startup and every six hours only while the instance is awake.
+    # No always-on cron or email delivery on the free plan.
+    startCommand: >-
+      python -m jobhunt.catalog migrate &&
+      { (while true; do
+      python -m jobhunt.catalog refresh || echo 'Catalog refresh failed';
+      sleep 21600; done) &
+      exec python -m uvicorn jobhunt.beta:app --host 0.0.0.0 --port "$PORT" --workers 1 --no-access-log; }
+    healthCheckPath: /live
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jobhunt-free-db
+          property: connectionString
+      - key: ENABLE_AI
+        value: "0"
